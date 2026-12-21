@@ -1154,3 +1154,82 @@ SELECT COUNT(*) FROM tasks;
 
 
 Все обязательные задания выполнены.
+
+# Практическая работа № 7. PostgreSQL из Go с помощью GORM
+
+## Выполнено
+
+1. Подключиться к существующей учебной базе tasks_lab со схемой ПР № 6; не изменять таблицы через миграции.
+2. Разместить starter/cmd/task-db в cmd/task-db своего go-practice-01, установить GORM, проверить go env GOMOD.
+3. Реализовать listProjects, listTasks, getTask с Preload и обработкой ошибок.
+4. Реализовать createTask и completeTask, проверить результат в list.
+5. Реализовать listProjectTasks по project_id и deleteTask с контролем числа затронутых строк.
+
+## Подключение/запуск/проверка
+
+```
+$env:TASKS_DSN = 'host=127.0.0.1 port=55432 user=student password=YOUR_PASSWORD dbname=tasks_test sslmode=disable'
+
+go run ./cmd/task-db projects
+
+gofmt -w cmd/task-db
+go test ./cmd/task-db
+go vet ./cmd/task-db
+```
+
+## Проверенные данные
+
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db projects
+1 | Учебный бэкенд
+2 | Мобильный клиент
+3 | Аналитика
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db list
+1 | проект 1 (Учебный бэкенд) | Временная задача | статус=done | приоритет=2
+2 | проект 1 (Учебный бэкенд) | Написать API | статус=new | приоритет=3
+3 | проект 1 (Учебный бэкенд) | Изучить Go | статус=new | приоритет=2
+4 | проект 2 (Мобильный клиент) | Настроить Flutter | статус=done | приоритет=2
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db create 999999 "Test" 2
+
+2026/12/21 22:30:32 C:/MIREA/Элитное обучение/GoProjects/go-projects-01/cmd/task-db/repository.go:63 record not found
+[5.168ms] [rows:0] SELECT * FROM "projects" WHERE id = 999999 ORDER BY "projects"."id" LIMIT 1
+ошибка: ошибка поиска проекта 999999: record not found
+exit status 1
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db list
+1 | проект 1 (Учебный бэкенд) | Временная задача | статус=done | приоритет=2
+2 | проект 1 (Учебный бэкенд) | Написать API | статус=new | приоритет=3
+3 | проект 1 (Учебный бэкенд) | Изучить Go | статус=new | приоритет=2
+4 | проект 2 (Мобильный клиент) | Настроить Flutter | статус=done | приоритет=2
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db get 999999
+
+2026/12/21 22:32:31 C:/MIREA/Элитное обучение/GoProjects/go-projects-01/cmd/task-db/repository.go:46 record not found
+[6.170ms] [rows:0] SELECT * FROM "tasks" WHERE id = 999999 ORDER BY "tasks"."id" LIMIT 1
+ошибка: задача 999999 не найдена: record not found
+exit status 1
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db create 1 " " 2
+ошибка: некорректные данные задачи 1: название должно быть непустым, приоритет от 1 до 3
+exit status 1
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db create 1 "Test priority" 0
+ошибка: некорректные данные задачи 1: название должно быть непустым, приоритет от 1 до 3
+exit status 1
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db create 1 "Test priority" 4
+ошибка: некорректные данные задачи 1: название должно быть непустым, приоритет от 1 до 3
+exit status 1
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db create 1 "Delete test" 2
+34 | проект 1 () | Delete test | статус=new | приоритет=2
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db delete 34
+задача 34 удалена
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db delete 34
+ошибка: задача 34 не найдена
+exit status 1
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./cmd/task-db list
+1 | проект 1 (Учебный бэкенд) | Временная задача | статус=done | приоритет=2
+2 | проект 1 (Учебный бэкенд) | Написать API | статус=new | приоритет=3
+3 | проект 1 (Учебный бэкенд) | Изучить Go | статус=new | приоритет=2
+4 | проект 2 (Мобильный клиент) | Настроить Flutter | статус=done | приоритет=2
+```
+## Что осталось сделать
+
+
+Все обязательные задания выполнены.
+
