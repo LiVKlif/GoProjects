@@ -1233,3 +1233,171 @@ PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> go run ./
 
 Все обязательные задания выполнены.
 
+# Практическая работа № 8. HTTP-сервер на стандартной библиотеке Go
+
+## Выполнено
+
+1. Запустить сервер, вызвать GET /health и объяснить назначение http.ResponseWriter и *http.Request.
+2. Реализовать GET /tasks с JSON, кодом 200 и ответом [] при пустом списке.
+3. Реализовать POST /tasks: проверка Content-Type, ограничение 1 МиБ, один JSON-объект, отсутствие неизвестных полей, проверка title/priority, ответ 201.
+4. После POST убедиться, что созданная задача появилась в GET /tasks.
+5. Проверить ошибочные запросы: неверный заголовок — 415, недопустимые значения/JSON — 400, слишком большое тело — 413, неизвестный маршрут — 404, неподдерживаемый метод — 405.
+6. Пройти go test ./internal/httpdemo, go test -race ./internal/httpdemo, go vet ./internal/httpdemo.
+
+## Подключение/запуск/проверка
+
+```
+gofmt -w cmd/task-http/main.go internal/httpdemo
+go run ./cmd/task-http
+curl.exe -i http://localhost:8080/health
+curl.exe -i http://localhost:8080/tasks
+$body = '{"title":"Изучить HTTP","priority":2}'; Invoke-RestMethod -Uri "http://localhost:8080/tasks" -Method POST -ContentType "application/json" -Body $body  
+```
+
+## Проверенные данные
+
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i http://localhost:8080/health
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Tue, 22 Dec 2026 09:58:15 GMT
+Content-Length: 15
+
+{"status":"ok"}
+```
+
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> $body = @{ title = "Study Go"; priority = 2 } | ConvertTo-Json
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> Invoke-RestMethod -Uri "http://localhost:8080/tasks" -Method POST -ContentType "application/json" -Body $body
+
+id title    status priority
+-- -----    ------ --------
+ 1 Study Go new           2
+
+
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> Invoke-RestMethod -Uri "http://localhost:8080/tasks" -Method GET
+
+id title    status priority
+-- -----    ------ --------
+ 1 Study Go new           2
+
+```
+Неизвестное поле
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i -X POST http://localhost:8080/tasks -H "Content-Type: application/json" -d '{"title":"Test","priority":2,"unknown":"value"}'
+HTTP/1.1 400 Bad Request
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Tue, 22 Dec 2026 10:13:49 GMT
+Content-Length: 30
+
+некорректный JSON
+```
+Пустое название
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i -X POST http://localhost:8080/tasks -H "Content-Type: application/json" -d '{"title":"","priority":2}'
+HTTP/1.1 400 Bad Request
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Tue, 22 Dec 2026 10:14:19 GMT
+Content-Length: 30
+
+некорректный JSON
+```
+Некорректныый JSON
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i -X POST http://localhost:8080/tasks -H "Content-Type: application/json" -d '{"title":"Test","priority":}'
+HTTP/1.1 400 Bad Request
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Tue, 22 Dec 2026 10:14:41 GMT
+Content-Length: 30
+
+некорректный JSON
+```
+Неверный Content-Type
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i -X POST http://localhost:8080/tasks -H "Content-Type: text/plain" -d 'Test'
+HTTP/1.1 415 Unsupported Media Type
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Tue, 22 Dec 2026 10:15:23 GMT
+Content-Length: 50
+
+требуется Content-Type: application/json
+```
+Слишком большое тело
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i -X POST http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@..\body.json"
+HTTP/1.1 100 Continue
+
+HTTP/1.1 413 Request Entity Too Large
+Connection: close
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Tue, 22 Dec 2026 10:18:27 GMT
+Content-Length: 39
+
+слишком большое тело
+```
+2 JSON
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i -X POST http://localhost:8080/tasks -H "Content-Type: application/json" --data-raw '{"title":"First","priority":2} {"title":"Second","priority":1}'
+HTTP/1.1 400 Bad Request
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Tue, 22 Dec 2026 10:21:01 GMT
+Content-Length: 30
+
+некорректный JSON
+```
+сброс
+```
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i http://localhost:8080/tasks
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Tue, 22 Dec 2026 10:22:16 GMT
+Content-Length: 115
+
+[{"id":1,"title":"Study Go","status":"new","priority":2},{"id":2,"title":"Test task","status":"new","priority":2}]
+
+PS C:\MIREA\Элитное обучение\GoProjects\go-projects-01> curl.exe -i http://localhost:8080/tasks
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Tue, 22 Dec 2026 10:22:57 GMT
+Content-Length: 3
+
+[]
+```
+
+## Инструкция
+Запуск сервера:
+```
+go run ./cmd/task-http
+```
+В другом терминале проверка Get /health:
+```
+curl.exe -i http://localhost:8080/health
+```
+Ответ: {"status":"ok"}
+Проверка POST /tasks:
+```
+$body = '{"title":"Study Go","priority":2}'; 
+Invoke-RestMethod -Uri "http://localhost:8080/tasks" -Method POST -ContentType "application/json" -Body $body
+```
+Ответ:
+```
+id title    status priority
+-- -----    ------ --------
+ 1 Study Go new           2
+```
+Проверка получения задачи:
+```
+Invoke-RestMethod -Uri "http://localhost:8080/tasks" -Method GET
+```
+Ответ:
+```
+id title    status priority
+-- -----    ------ --------
+ 1 Study Go new           2
+```
